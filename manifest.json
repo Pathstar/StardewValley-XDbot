@@ -1,0 +1,9 @@
+{
+  "Name": "XDBot-Chat",
+  "Author": "Pathstar",
+  "Version": "1.3.0",
+  "Description": "指令机器人",
+  "UniqueID": "Pathstar.XDBot",
+  "EntryDll": "XDBot.dll",
+  "MinimumApiVersion": "4.0.0"
+}
