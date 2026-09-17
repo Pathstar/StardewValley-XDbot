@@ -97,9 +97,7 @@ public class Chat {
     internal static Config config;
     private static IModHelper Helper;
     private static ITranslationHelper I18n;
-    public static List<string> chatMessages;
-    public static string commandTrigge = config.commandTrigge;
-
+    public static List<ChatMessageReceived> chatMessages = new();
     public static XDUtils.BatchBuffer<string> chatSaver = new(
         batchFunc: SaveMessagesToFile,
         saveIntervalSeconds: 10
@@ -119,6 +117,32 @@ public class Chat {
         Console.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [OnGameExiting] 完成操作");
     }
 
+    public class ChatMessageReceived
+    {
+        // 接收时间，默认当前时间
+        private DateTime _timestampReceived = DateTime.Now;
+        public DateTime TimestampReceived {
+            get => _timestampReceived;
+            set {
+                _timestampReceived = value;
+                // 每次设置 TimestampReceived 时，自动更新 TimestampMinute
+                TimestampMinute = _timestampReceived.ToString("HH:mm:ss");
+            }
+        }
+        // h:m:s 格式的时间字符串，默认当前时间
+        public string TimestampMinute { get; private set; } = DateTime.Now.ToString("HH:mm:ss");
+        public string Name { get; set; } = string.Empty;
+        public string Message { get; set; }
+        // 构造函数：允许传入参数，也可以使用默认值
+        public ChatMessageReceived(string name = "", string message = "", DateTime? timestampReceived = null, string timestampMinute = null)
+        {
+            Name = name;
+            Message = message;
+            TimestampReceived = timestampReceived ?? DateTime.Now;
+            TimestampMinute = timestampMinute ?? TimestampReceived.ToString("HH:mm:ss");
+        }
+    }
+
     public class Globals {
         public Farmer player { get; set; }
         public Game1 game1 { get; set; }
@@ -132,11 +156,12 @@ public class Chat {
     public class ChatBoxPatch {
         public static void Postfix(long sourceFarmer, int chatKind, LocalizedContentManager.LanguageCode language, string message) {
             Task.Run(async () => {
-                XDTools.Log($"message: {message}", LogLevel.Debug);
+                DateTime dateTimeNow = DateTime.Now;
+                string dateTimeNowStr = dateTimeNow.ToString("HH:mm:ss");
                 var msgResult = XDUtils.ExtractEndColor(message);
                 string msg = msgResult.message;
                 string colorStr = msgResult.color;
-                XDTools.Log($"msgResult: {msg}|{colorStr}", LogLevel.Debug);
+                // XDTools.Log($"msgResult: {msg}|{colorStr}", LogLevel.Debug);
                 Farmer player = null;
                 // StardewValley.Menus.ChatBox.
                 // Instance.Helper.Multiplayer.SendMessage();
@@ -144,14 +169,25 @@ public class Chat {
                 try {
                     player = Game1.GetPlayer(sourceFarmer);
                 } catch (Exception){
-                    XDTools.Log($"↑ Not a player", LogLevel.Debug);
+                    XDTools.Log($"↓ Not a player", LogLevel.Debug);
                 }                   
                 if (player == null) {
+                    XDTools.Log($"{dateTimeNowStr} [System] {message}", LogLevel.Info);
+                    chatSaver.Add($"{dateTimeNowStr} [System] {msg}");
                     return;
                 }
 
                 string playerName = player.Name;
-                chatSaver.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{playerName}] {msg}");
+                XDTools.Log($"{dateTimeNowStr} [{playerName}] {message}", LogLevel.Info);
+                chatSaver.Add($"{dateTimeNowStr} [{playerName}] {msg}");
+                try {
+                    chatMessages.Add(new ChatMessageReceived(playerName, msg, dateTimeNow, dateTimeNowStr));
+                }
+                catch (Exception ex) {
+                    // 打印完整报错信息和堆栈位置
+                    Console.WriteLine($"[Error] {ex.Message}");
+                    Console.WriteLine($"[StackTrace] {ex.StackTrace}");
+                }
 
                 try {
                     XDTools.Log($"Game1.GetPlayer: {player.Name}", LogLevel.Debug);
@@ -160,12 +196,14 @@ public class Chat {
                 } catch (Exception) {}
 
                 // Command
-                var cmdResult = XDUtils.ExtractCommand(msg, commandTrigge);
+                if (string.IsNullOrEmpty(config.commandTrigge)) {
+                    return;
+                }
+                var cmdResult = XDUtils.ExtractCommand(msg, config.commandTrigge);
+
                 if ( cmdResult.command == null) {
                     return;
                 }
-
-
 
                 string command = cmdResult.command.TrimStart();
 
@@ -222,6 +260,23 @@ public class Chat {
         }
     }
 
+
+    [HarmonyPatch(typeof(ChatMessage), nameof(ChatMessage.parseMessageForEmoji))]
+    public static class ChatMessagePatch
+    {
+        // Prefix 在目标方法执行之前运行
+        public static void Prefix(ChatMessage __instance, string messagePlaintext)
+        {
+            // yyyy-MM-dd HH:mm:ss.fffffff
+            string timeFormat = "HH:mm:ss";
+            LocalizedContentManager.LanguageCode lang = __instance.language != default
+                ? __instance.language
+                : LocalizedContentManager.CurrentLanguageCode;
+            __instance.message.Add(
+                new ChatSnippet($"{DateTime.Now.ToString(timeFormat)} ", lang)
+            );
+        }
+    }
     
     /// <summary>
     /// 保存回调：把 batch 追加写入 chat_history/chat_{yyyy-MM-dd}.txt

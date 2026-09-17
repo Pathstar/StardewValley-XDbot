@@ -25,6 +25,9 @@ public class XDTools {
     }
     public static void Log(string message, LogLevel level=LogLevel.Info)
     {
+        if (!ModEntry.Instance.config.debugMode || level == LogLevel.Debug) {
+            return;
+        }
         ModEntry.Instance.Monitor.Log(message, level);
     }
 
@@ -36,10 +39,18 @@ public class XDTools {
             screenshot_name2 = $"{XDUtils.ToSafeFileNameStrict(Game1.GetSaveGameName())}_{Game1.year}-{Game1.season}-{Game1.dayOfMonth}-{Game1.timeOfDay}" + 
                 $"_{utcNow.Month}-{utcNow.Day}-{utcNow.Year}_{(int)utcNow.TimeOfDay.TotalMilliseconds}";
         }
+        // @xd exec Game1.game1.takeMapScreenshot(0.25f, 
     
-        Game1.game1.takeMapScreenshot(in_scale, screenshot_name2, () => {
+        // "一二三四五六" +
+        // "一二三四五六", () => {
+        // });
+
+        // @xd exec Game1.game1.takeMapScreenshot(0.25f, "");
+        Game1.game1.takeMapScreenshot(in_scale, screenshot_name2, () =>
+        {
             Log($"xd 截图完成", LogLevel.Debug);
         });
+
         // // public string takeMapScreenshot(float? in_scale, string screenshot_name, Action onDone)
         // // 学习资料：
         // // https://stardewvalleywiki.com/Modding:Modder_Guide/APIs
@@ -53,6 +64,7 @@ public class XDTools {
             color = new Color(255, 255, 255);
         }
         Game1.chatBox.addMessage(message, color);
+        Chat.chatSaver.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [XDbot] {message}");
         // or receiveChatMessage
     }
 

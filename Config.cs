@@ -12,7 +12,7 @@ public class Config
     public int port { get; set; }
     public string clientName { get; set; }
     public string commandTrigge { get; set; }
-
+    public bool debugMode { get; set; }
 
     public Config()
     {
@@ -21,5 +21,6 @@ public class Config
         ip = "127.0.0.1";
         port = 9000;
         clientName = "STARDEW";
+        debugMode = true;
     }
 }

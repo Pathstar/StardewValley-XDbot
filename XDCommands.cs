@@ -38,7 +38,6 @@ public class XDCommands
     internal Config config;
     private TcpClientBot client;
     private bool initialized = false;
-
     private XDCommands() { }
     public void Init(Config _config)
     {
@@ -97,6 +96,19 @@ public class XDCommands
         });
 
         CommandTool.Register("pt", SendPtCommands);
+        CommandTool.Register("debug", ctx => {
+            if (ctx.Arg == "on") {
+                config.debugMode = true;
+                XDTools.Log($"[Command] debug mode ON", LogLevel.Info);
+            } else if (ctx.Arg == "off") {
+                config.debugMode = false;
+                XDTools.Log($"[Command] debug mode OFF", LogLevel.Info);
+            } else {
+                XDTools.Log($"[Command] debug mode: {config.debugMode}", LogLevel.Info);
+            }
+            
+        });
+
 
         CommandTool.UnknownCommand += SendXDCommands;
 

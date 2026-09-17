@@ -19,3 +19,38 @@
     编译
     ```
 
+
+
+
+
+
+
+git
+
+
+
+git init   
+
+
+
+新增 .gitignore
+
+git remote add origin git@github.com:Pathstar/Stardew-Valley-Mods.git
+
+git add . 
+
+git branch -M main         
+
+git status      
+
+git commit -m "init"            
+
+git pull origin main
+
+git push -u origin main
+
+
+
+如果仓库有操作:
+
+git pull origin main --allow-unrelated-histories
